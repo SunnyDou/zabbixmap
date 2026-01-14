@@ -10,9 +10,19 @@ import json
 
 @main.route('/zabbixmap')
 def zabbixmap():
-    if os.path.exists(basedir):
-        pass
-    else:
+    if not os.path.exists(basedir):
         showvalues(basedir)
-    showvalue = json.dumps(json.load(open(basedir, 'r')))
+
+    try:
+        with open(basedir, 'r') as f:
+            showvalue = json.dumps(json.load(f))
+    except (IOError, json.JSONDecodeError):
+        # Fallback if file is empty or corrupted, try to refresh
+        showvalues(basedir)
+        try:
+             with open(basedir, 'r') as f:
+                showvalue = json.dumps(json.load(f))
+        except:
+             showvalue = "{}" # Return empty JSON if everything fails
+
     return render_template("index.html", site_info=json.dumps(Config.site_info), showvalue=showvalue)
